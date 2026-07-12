@@ -34,9 +34,9 @@ test("ships the complete vocabulary and removes starter UI", async () => {
   ]);
   assert.equal((details.match(/^  \"/gm) ?? []).length, 93);
   assert.match(data, /export const unitMeta/);
-  assert.match(page, /type Mode = "mixed" \| "meaning" \| "listen" \| "spell"/);
+  assert.match(page, /type Mode = "mixed" \| "catch" \| "meaning" \| "listen" \| "spell"/);
+  assert.match(page, /星星捕手/);
   assert.match(page, /word-planet-progress/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)));
 });
-

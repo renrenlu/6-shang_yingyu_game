@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { unitMeta, words, type Word } from "./data";
 import { wordDetails } from "./vocab-details";
 
-type Mode = "mixed" | "meaning" | "listen" | "spell";
+type Mode = "mixed" | "catch" | "meaning" | "listen" | "spell";
 type RoundType = Exclude<Mode, "mixed">;
 type Phase = "setup" | "playing" | "result";
 type Question = { word: Word; type: RoundType; options: Word[] };
@@ -23,7 +23,7 @@ const clean = (value: string) => value
 
 function makeQuestions(pool: Word[], mode: Mode): Question[] {
   const picks = shuffle(pool).slice(0, Math.min(ROUND_COUNT, pool.length));
-  const types: RoundType[] = ["meaning", "listen", "spell"];
+  const types: RoundType[] = ["catch", "meaning", "listen", "spell"];
   return picks.map((word, index) => {
     const type = mode === "mixed" ? types[index % types.length] : mode;
     const sameUnit = pool.filter((item) => item.unit === word.unit && item.en !== word.en);
@@ -40,7 +40,7 @@ function getDetail(word: Word) {
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("setup");
   const [unit, setUnit] = useState(0);
-  const [mode, setMode] = useState<Mode>("mixed");
+  const [mode, setMode] = useState<Mode>("catch");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -54,6 +54,8 @@ export default function Home() {
   const [sessionWrong, setSessionWrong] = useState<Word[]>([]);
   const [isReview, setIsReview] = useState(false);
   const [showBank, setShowBank] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(8);
+  const [lastGain, setLastGain] = useState(0);
 
   useEffect(() => {
     try {
@@ -102,6 +104,8 @@ export default function Home() {
     setAnswer("");
     setStatus("idle");
     setHint(false);
+    setTimeLeft(8);
+    setLastGain(0);
     setSessionWrong([]);
     setIsReview(review);
     setPhase("playing");
@@ -120,7 +124,8 @@ export default function Home() {
     const nextWrong = new Set(progress.wrong);
     if (isCorrect) {
       const nextStreak = streak + 1;
-      const earned = 10 + Math.min(10, nextStreak * 2);
+      const earned = 10 + Math.min(10, nextStreak * 2) + (current.type === "catch" ? timeLeft : 0);
+      setLastGain(earned);
       setScore((old) => old + earned);
       setStreak(nextStreak);
       setBestStreak((old) => Math.max(old, nextStreak));
@@ -129,6 +134,7 @@ export default function Home() {
       setStatus("correct");
       speak(current.word.en);
     } else {
+      setLastGain(0);
       setStreak(0);
       setHearts((old) => Math.max(0, old - 1));
       nextWrong.add(current.word.en);
@@ -139,8 +145,9 @@ export default function Home() {
   };
 
   const choose = (word: Word) => {
-    const isCorrect = current.type === "meaning" ? word.en === current.word.en : word.zh === current.word.zh;
-    mark(isCorrect, current.type === "meaning" ? word.en : word.zh);
+    const englishChoice = current.type === "meaning" || current.type === "catch";
+    const isCorrect = englishChoice ? word.en === current.word.en : word.zh === current.word.zh;
+    mark(isCorrect, englishChoice ? word.en : word.zh);
   };
 
   const submitSpelling = (event: FormEvent) => {
@@ -160,7 +167,19 @@ export default function Home() {
     setAnswer("");
     setStatus("idle");
     setHint(false);
+    setTimeLeft(8);
+    setLastGain(0);
   };
+
+  useEffect(() => {
+    if (phase !== "playing" || current?.type !== "catch" || status !== "idle") return;
+    if (timeLeft <= 0) {
+      mark(false, "时间到");
+      return;
+    }
+    const timer = window.setTimeout(() => setTimeLeft((old) => old - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [phase, current?.type, status, timeLeft]);
 
   useEffect(() => {
     const keyHandler = (event: KeyboardEvent) => {
@@ -193,7 +212,7 @@ export default function Home() {
           <div className="hero-copy">
             <p className="eyebrow">六年级上册 · 单词闯关</p>
             <h1>登上单词星球，<br /><em>把 93 个单词装进脑袋！</em></h1>
-            <p>每轮只要 5 分钟。听一听、选一选、拼一拼，答错的词会自动进入错词复习。</p>
+            <p>每轮只要 5 分钟。抓星球、听发音、拼单词，答错的词会自动进入错词复习。</p>
             <div className="hero-stats">
               <div><strong>6</strong><span>个主题单元</span></div>
               <div><strong>{progress.totalCorrect}</strong><span>累计答对</span></div>
@@ -227,13 +246,14 @@ export default function Home() {
 
           <div className="mode-row" role="radiogroup" aria-label="选择玩法">
             {([
-              ["mixed", "🎲", "混合闯关", "选义 + 听音 + 拼写"],
+              ["mixed", "🎲", "混合闯关", "捕捉 + 选义 + 听音 + 拼写"],
+              ["catch", "🪐", "星星捕手", "8 秒内抓住正确单词"],
               ["meaning", "⚡", "闪电选义", "看中文，选英文"],
               ["listen", "🎧", "听音辨词", "听发音，选中文"],
               ["spell", "⌨️", "拼写挑战", "根据词义拼单词"],
             ] as [Mode, string, string, string][]).map(([id, icon, title, note]) => (
               <button key={id} role="radio" aria-checked={mode === id} className={mode === id ? "active" : ""} onClick={() => setMode(id)}>
-                <span>{icon}</span><div><strong>{title}</strong><small>{note}</small></div>{id === "mixed" && <b>推荐</b>}
+                <span>{icon}</span><div><strong>{title}</strong><small>{note}</small></div>{id === "catch" && <b>互动</b>}
               </button>
             ))}
           </div>
@@ -280,8 +300,8 @@ export default function Home() {
   }
 
   const detail = getDetail(current.word);
-  const prompt = current.type === "meaning" ? current.word.zh : current.type === "spell" ? current.word.zh : "听一听：这个词是什么意思？";
-  const feedbackTitle = status === "correct" ? "答对啦！能量 +" + (10 + Math.min(10, streak * 2)) : "差一点，正确答案是：";
+  const prompt = current.type === "meaning" || current.type === "catch" ? current.word.zh : current.type === "spell" ? current.word.zh : "听一听：这个词是什么意思？";
+  const feedbackTitle = status === "correct" ? `抓到了！能量 +${lastGain}` : answer === "时间到" ? "时间到！正确答案是：" : "差一点，正确答案是：";
 
   return (
     <main className="game-page" style={{ "--unit": unitMeta[current.word.unit - 1].color } as React.CSSProperties}>
@@ -293,7 +313,7 @@ export default function Home() {
       </header>
 
       <section className="question-wrap">
-        <div className="question-meta"><span>{current.type === "meaning" ? "闪电选义" : current.type === "listen" ? "听音辨词" : "拼写挑战"}</span><b>🔥 {streak} 连击</b></div>
+        <div className="question-meta"><span>{current.type === "catch" ? "星星捕手" : current.type === "meaning" ? "闪电选义" : current.type === "listen" ? "听音辨词" : "拼写挑战"}</span><b>🔥 {streak} 连击</b></div>
         <article className={`question-card ${status}`}>
           <div className="unit-ribbon">UNIT {current.word.unit} · {unitMeta[current.word.unit - 1].title}</div>
           {current.type === "listen" ? (
@@ -303,9 +323,10 @@ export default function Home() {
             </div>
           ) : (
             <div className="text-prompt">
-              <small>{current.type === "spell" ? "请拼出这个词" : "请选择对应的英文"}</small>
+              <small>{current.type === "spell" ? "请拼出这个词" : current.type === "catch" ? "在倒计时内抓住正确的单词星球" : "请选择对应的英文"}</small>
               <h1>{prompt}</h1>
               {current.type === "spell" && <p>{detail?.ipa || ""}</p>}
+              {current.type === "catch" && <div className={`timer-chip ${timeLeft <= 3 ? "danger" : ""}`}><b>{timeLeft}</b><span>秒</span><i><em style={{ width: `${(timeLeft / 8) * 100}%` }} /></i></div>}
             </div>
           )}
 
@@ -317,13 +338,15 @@ export default function Home() {
               <div><button type="button" className="hint-button" onClick={() => setHint(true)} disabled={hint || status !== "idle"}>💡 给我提示</button><button className="check-button" disabled={!answer.trim() || status !== "idle"}>检查答案</button></div>
             </form>
           ) : (
-            <div className="options-grid">
+            <div className={current.type === "catch" ? "catch-arena" : "options-grid"}>
               {current.options.map((word, optionIndex) => {
-                const value = current.type === "meaning" ? word.en : word.zh;
-                const correctValue = current.type === "meaning" ? current.word.en : current.word.zh;
+                const englishChoice = current.type === "meaning" || current.type === "catch";
+                const value = englishChoice ? word.en : word.zh;
+                const correctValue = englishChoice ? current.word.en : current.word.zh;
                 const chosen = answer === value;
                 const className = status !== "idle" && value === correctValue ? "correct" : status === "wrong" && chosen ? "wrong" : "";
-                return <button key={`${word.en}-${optionIndex}`} className={className} disabled={status !== "idle"} onClick={() => choose(word)}><kbd>{optionIndex + 1}</kbd><span>{value}</span>{className === "correct" && <b>✓</b>}{className === "wrong" && <b>×</b>}</button>;
+                const bubbleStyle = current.type === "catch" ? { "--bubble": optionIndex, "--delay": `${optionIndex * -.55}s` } as React.CSSProperties : undefined;
+                return <button key={`${word.en}-${optionIndex}`} style={bubbleStyle} className={className} disabled={status !== "idle"} onClick={() => choose(word)}><kbd>{optionIndex + 1}</kbd><span>{value}</span>{className === "correct" && <b>✓</b>}{className === "wrong" && <b>×</b>}</button>;
               })}
             </div>
           )}
@@ -358,4 +381,3 @@ function WordBank({ onClose, speak }: { onClose: () => void; speak: (text: strin
     </div>
   );
 }
-
