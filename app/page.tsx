@@ -12,8 +12,11 @@ type Progress = { totalCorrect: number; bestScore: number; wrong: string[] };
 
 const ROUND_COUNT = 10;
 const emptyProgress: Progress = { totalCorrect: 0, bestScore: 0, wrong: [] };
+const publicUrl = (path: string) => typeof document === "undefined"
+  ? `/${path}`
+  : new URL(path, document.baseURI).toString();
 const xiaoxiaoAudio = new Map(
-  words.map((word, index) => [word.en, `/audio/xiaoxiao/w${String(index + 1).padStart(3, "0")}.mp3`]),
+  words.map((word, index) => [word.en, publicUrl(`audio/xiaoxiao/w${String(index + 1).padStart(3, "0")}.mp3`)]),
 );
 
 const shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
