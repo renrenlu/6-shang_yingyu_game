@@ -6,7 +6,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://word-planet-six.ren
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "单词星球｜沪教牛津六上英语闯关游戏",
-  description: "把六年级上册 93 个英语单词变成星星捕手、闪电选义、听音辨词和拼写挑战，自动收集错词并支持反复复习。",
+  description: "使用 edge-tts 晓晓慢速发音，把六年级上册 93 个英语单词变成星星捕手、闪电选义、听音辨词和拼写挑战。",
   icons: { icon: "/og.png" },
   openGraph: {
     title: "单词星球｜六上英语闯关游戏",

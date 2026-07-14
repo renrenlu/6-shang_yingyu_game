@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir, stat } from "node:fs/promises";
 import test from "node:test";
 
 async function render() {
@@ -39,4 +39,20 @@ test("ships the complete vocabulary and removes starter UI", async () => {
   assert.match(page, /word-planet-progress/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)));
+});
+
+test("ships a complete Xiaoxiao edge-tts audio pack", async () => {
+  const audioRoot = new URL("../public/audio/xiaoxiao/", import.meta.url);
+  const [files, manifestText] = await Promise.all([
+    readdir(audioRoot),
+    readFile(new URL("manifest.json", audioRoot), "utf8"),
+  ]);
+  const mp3Files = files.filter((file) => /^w\d{3}\.mp3$/.test(file));
+  const manifest = JSON.parse(manifestText);
+  assert.equal(mp3Files.length, 93);
+  assert.equal(manifest.voice, "zh-CN-XiaoxiaoNeural");
+  assert.equal(manifest.rate, "-12%");
+  assert.equal(Object.keys(manifest.audio).length, 93);
+  const firstAudio = await stat(new URL("w001.mp3", audioRoot));
+  assert.ok(firstAudio.size > 500);
 });

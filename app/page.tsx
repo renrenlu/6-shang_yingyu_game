@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { unitMeta, words, type Word } from "./data";
 import { wordDetails } from "./vocab-details";
 
@@ -12,6 +12,9 @@ type Progress = { totalCorrect: number; bestScore: number; wrong: string[] };
 
 const ROUND_COUNT = 10;
 const emptyProgress: Progress = { totalCorrect: 0, bestScore: 0, wrong: [] };
+const xiaoxiaoAudio = new Map(
+  words.map((word, index) => [word.en, `/audio/xiaoxiao/w${String(index + 1).padStart(3, "0")}.mp3`]),
+);
 
 const shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
 const clean = (value: string) => value
@@ -56,6 +59,7 @@ export default function Home() {
   const [showBank, setShowBank] = useState(false);
   const [timeLeft, setTimeLeft] = useState(8);
   const [lastGain, setLastGain] = useState(0);
+  const activeAudio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     try {
@@ -77,7 +81,7 @@ export default function Home() {
     try { localStorage.setItem("word-planet-progress", JSON.stringify(next)); } catch { /* no-op */ }
   };
 
-  const speak = (text: string) => {
+  const browserVoiceFallback = (text: string) => {
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text.replace("…", ""));
@@ -86,6 +90,21 @@ export default function Home() {
     utterance.lang = utterance.voice?.lang || "en-GB";
     utterance.rate = 0.72;
     speechSynthesis.speak(utterance);
+  };
+
+  const speak = (text: string) => {
+    activeAudio.current?.pause();
+    speechSynthesis?.cancel?.();
+    const source = xiaoxiaoAudio.get(text);
+    if (!source) {
+      browserVoiceFallback(text);
+      return;
+    }
+    const audio = new Audio(source);
+    audio.preload = "auto";
+    audio.addEventListener("error", () => browserVoiceFallback(text), { once: true });
+    activeAudio.current = audio;
+    void audio.play().catch(() => browserVoiceFallback(text));
   };
 
   const begin = (review = false) => {
@@ -194,6 +213,7 @@ export default function Home() {
   });
 
   const returnHome = () => {
+    activeAudio.current?.pause();
     speechSynthesis?.cancel?.();
     setPhase("setup");
     setStatus("idle");
@@ -204,7 +224,7 @@ export default function Home() {
       <main className="app-shell setup-page">
         <header className="topbar">
           <div className="brand"><span>W</span><div><b>WORD PLANET</b><small>沪教牛津 · 六上英语</small></div></div>
-          <button className="bank-button" onClick={() => setShowBank(true)}>☰ 单词库 <b>93</b></button>
+          <div className="topbar-actions"><span className="voice-badge">● 晓晓慢速发音</span><button className="bank-button" onClick={() => setShowBank(true)}>☰ 单词库 <b>93</b></button></div>
         </header>
 
         <section className="hero-panel">
@@ -212,7 +232,7 @@ export default function Home() {
           <div className="hero-copy">
             <p className="eyebrow">六年级上册 · 单词闯关</p>
             <h1>登上单词星球，<br /><em>把 93 个单词装进脑袋！</em></h1>
-            <p>每轮只要 5 分钟。抓星球、听发音、拼单词，答错的词会自动进入错词复习。</p>
+            <p>每轮只要 5 分钟。抓星球、听晓晓发音、拼单词，答错的词会自动进入错词复习。</p>
             <div className="hero-stats">
               <div><strong>6</strong><span>个主题单元</span></div>
               <div><strong>{progress.totalCorrect}</strong><span>累计答对</span></div>
@@ -264,7 +284,7 @@ export default function Home() {
           </div>
         </section>
 
-        <footer>词汇与音标来自你提供的《沪教牛津版六年级上册英语单词表【音标版】》 · 学习记录仅保存在当前设备</footer>
+        <footer>词汇与音标来自你提供的单词表 · 音频由 edge-tts / zh-CN-XiaoxiaoNeural 生成 · 学习记录仅保存在当前设备</footer>
         {showBank && <WordBank onClose={() => setShowBank(false)} speak={speak} />}
       </main>
     );
@@ -319,7 +339,7 @@ export default function Home() {
           {current.type === "listen" ? (
             <div className="listen-prompt">
               <button onClick={() => speak(current.word.en)} aria-label="播放单词发音"><span>♪</span></button>
-              <div><small>点击播放</small><strong>听清楚了吗？</strong><em>可以反复播放</em></div>
+              <div><small>晓晓慢速发音</small><strong>听清楚了吗？</strong><em>edge-tts · -12% 语速 · 可反复播放</em></div>
             </div>
           ) : (
             <div className="text-prompt">
