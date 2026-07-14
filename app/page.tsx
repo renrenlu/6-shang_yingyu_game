@@ -60,6 +60,7 @@ export default function Home() {
   const [timeLeft, setTimeLeft] = useState(8);
   const [lastGain, setLastGain] = useState(0);
   const activeAudio = useRef<HTMLAudioElement | null>(null);
+  const unitContent = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     try {
@@ -72,6 +73,7 @@ export default function Home() {
     () => unit === 0 ? words : words.filter((word) => word.unit === unit),
     [unit],
   );
+  const selectedUnit = unit === 0 ? null : unitMeta[unit - 1];
   const current = questions[index];
   const percent = questions.length ? ((index + (status !== "idle" ? 1 : 0)) / questions.length) * 100 : 0;
   const masteredPercent = Math.min(100, Math.round((progress.totalCorrect / words.length) * 100));
@@ -201,6 +203,11 @@ export default function Home() {
   }, [phase, current?.type, status, timeLeft]);
 
   useEffect(() => {
+    if (!selectedUnit) return;
+    unitContent.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selectedUnit]);
+
+  useEffect(() => {
     const keyHandler = (event: KeyboardEvent) => {
       if (phase !== "playing" || !current) return;
       if (status !== "idle" && event.key === "Enter") next();
@@ -258,11 +265,52 @@ export default function Home() {
               <span>🌍</span><small>全册挑战</small><strong>全部 93 词</strong><em>六大主题混合出题</em><b>推荐</b>
             </button>
             {unitMeta.map((item) => (
-              <button key={item.no} className={`unit-card ${unit === item.no ? "selected" : ""}`} style={{ "--unit": item.color } as React.CSSProperties} onClick={() => setUnit(item.no)}>
-                <span>{item.icon}</span><small>UNIT {item.no}</small><strong>{item.title}</strong><em>{words.filter((word) => word.unit === item.no).length} 个词</em>
+              <button
+                key={item.no}
+                className={`unit-card ${unit === item.no ? "selected" : ""}`}
+                style={{ "--unit": item.color } as React.CSSProperties}
+                aria-expanded={unit === item.no}
+                aria-controls={`unit-content-${item.no}`}
+                onClick={() => setUnit(item.no)}
+              >
+                <span>{item.icon}</span><small>UNIT {item.no}</small><strong>{item.title}</strong><em>{words.filter((word) => word.unit === item.no).length} 个词 · 点击打开</em>
               </button>
             ))}
           </div>
+
+          {selectedUnit && (
+            <section
+              ref={unitContent}
+              id={`unit-content-${selectedUnit.no}`}
+              className="unit-content-panel"
+              style={{ "--unit": selectedUnit.color } as React.CSSProperties}
+              aria-live="polite"
+            >
+              <div className="unit-content-head">
+                <span className="unit-content-icon">{selectedUnit.icon}</span>
+                <div>
+                  <small>UNIT {selectedUnit.no} · 已打开</small>
+                  <h3>{selectedUnit.title}</h3>
+                  <p>{selectedUnit.question}</p>
+                </div>
+                <button onClick={() => begin(false)}>开始本单元闯关 <span>→</span></button>
+              </div>
+              <div className="unit-words">
+                <div className="unit-words-title">
+                  <strong>本单元词汇 · {selectedPool.length} 个</strong>
+                  <span>点击任意单词，听晓晓慢速发音</span>
+                </div>
+                <div className="unit-word-grid">
+                  {selectedPool.map((word) => (
+                    <button key={word.en} onClick={() => speak(word.en)} aria-label={`播放 ${word.en} 的发音`}>
+                      <span className="word-audio">♪</span>
+                      <span><strong>{word.en}</strong><small>{word.zh}</small></span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
 
           <div className="mode-row" role="radiogroup" aria-label="选择玩法">
             {([

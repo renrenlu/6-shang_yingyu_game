@@ -36,6 +36,10 @@ test("ships the complete vocabulary and removes starter UI", async () => {
   assert.match(data, /export const unitMeta/);
   assert.match(page, /type Mode = "mixed" \| "catch" \| "meaning" \| "listen" \| "spell"/);
   assert.match(page, /星星捕手/);
+  assert.match(page, /unit-content-panel/);
+  assert.match(page, /本单元词汇/);
+  assert.match(page, /开始本单元闯关/);
+  assert.match(page, /播放 \$\{word\.en\} 的发音/);
   assert.match(page, /word-planet-progress/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)));
