@@ -109,14 +109,14 @@ export default function Home() {
     void audio.play().catch(() => browserVoiceFallback(text));
   };
 
-  const begin = (review = false) => {
+  const begin = (review = false, selectedMode: Mode = mode) => {
     let pool = selectedPool;
     if (review) {
       const wrongSet = new Set(progress.wrong);
       pool = words.filter((word) => wrongSet.has(word.en));
       if (!pool.length) return;
     }
-    setQuestions(makeQuestions(pool, mode));
+    setQuestions(makeQuestions(pool, selectedMode));
     setIndex(0);
     setScore(0);
     setStreak(0);
@@ -312,7 +312,7 @@ export default function Home() {
             </section>
           )}
 
-          <div className="mode-row" role="radiogroup" aria-label="选择玩法">
+          <div className="mode-row" aria-label="选择玩法，点击卡片立即开始">
             {([
               ["mixed", "🎲", "混合闯关", "捕捉 + 选义 + 听音 + 拼写"],
               ["catch", "🪐", "星星捕手", "8 秒内抓住正确单词"],
@@ -320,8 +320,14 @@ export default function Home() {
               ["listen", "🎧", "听音辨词", "听发音，选中文"],
               ["spell", "⌨️", "拼写挑战", "根据词义拼单词"],
             ] as [Mode, string, string, string][]).map(([id, icon, title, note]) => (
-              <button key={id} role="radio" aria-checked={mode === id} className={mode === id ? "active" : ""} onClick={() => setMode(id)}>
-                <span>{icon}</span><div><strong>{title}</strong><small>{note}</small></div>{id === "catch" && <b>互动</b>}
+              <button
+                key={id}
+                aria-pressed={mode === id}
+                aria-label={`${title}：${note}，点击开始`}
+                className={mode === id ? "active" : ""}
+                onClick={() => { setMode(id); begin(false, id); }}
+              >
+                <span>{icon}</span><div><strong>{title}</strong><small>{note}</small></div><b>{id === "catch" ? "互动 · 点击开始" : "点击开始"}</b>
               </button>
             ))}
           </div>
