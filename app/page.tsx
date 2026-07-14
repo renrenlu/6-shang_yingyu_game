@@ -37,7 +37,7 @@ function makeQuestions(pool: Word[], mode: Mode): Question[] {
 }
 
 function getDetail(word: Word) {
-  return wordDetails[word.lookup || word.en];
+  return wordDetails[word.en];
 }
 
 export default function Home() {

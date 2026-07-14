@@ -2,7 +2,6 @@ export type Word = {
   en: string;
   zh: string;
   unit: number;
-  lookup?: string;
 };
 
 export const unitMeta = [
@@ -14,7 +13,7 @@ export const unitMeta = [
   { no: 6, title: "城市与出行", question: "What is a city?", color: "#12a995", icon: "🏙️" },
 ];
 
-const rows: Record<number, [string, string, string?][]> = {
+const rows: Record<number, [string, string][]> = {
   1: [
     ["meet the neighbours", "结识朋友"], ["make new friends", "交新朋友"], ["go ice skating", "去滑冰"],
     ["throw snowballs", "推雪球"], ["ago", "以前"], ["postcard", "明信片"], ["lonely", "孤独的"],
@@ -24,14 +23,14 @@ const rows: Record<number, [string, string, string?][]> = {
   2: [
     ["ink painting", "水墨画"], ["oil painting", "油画"], ["artist", "美术家"], ["paintbrush", "画笔"],
     ["powerful", "有力量的"], ["express", "表达"], ["painter", "画家"], ["own", "自己的"],
-    ["anyone", "任何人"], ["share", "分享"], ["touch people’s hearts", "打动某人的心", "touch one’s heart"],
+    ["anyone", "任何人"], ["share", "分享"], ["touch people’s hearts", "打动某人的心"],
     ["show one’s feelings", "表现某人的情感"], ["be famous for", "因……而出名"],
   ],
   3: [
     ["protect", "保护"], ["warm up", "热身"], ["get hurt", "受伤"], ["call for help", "呼叫救援"],
     ["break", "（使）破、裂、碎"], ["arm", "手臂"], ["skatepark", "滑板运动场"], ["luckily", "幸好"],
     ["helmet", "头盔"], ["pad", "防护垫"], ["call an ambulance", "叫救护车"],
-    ["check one’s injuries", "检查受伤情况", "check injuries"], ["emergency worker", "应急工作人员"],
+    ["check one’s injuries", "检查受伤情况"], ["emergency worker", "应急工作人员"],
     ["X-ray", "X 光检查"], ["choose", "选择"], ["lost", "迷路的"],
   ],
   4: [
@@ -56,6 +55,5 @@ const rows: Record<number, [string, string, string?][]> = {
 };
 
 export const words: Word[] = Object.entries(rows).flatMap(([unit, items]) =>
-  items.map(([en, zh, lookup]) => ({ en, zh, unit: Number(unit), lookup })),
+  items.map(([en, zh]) => ({ en, zh, unit: Number(unit) })),
 );
-

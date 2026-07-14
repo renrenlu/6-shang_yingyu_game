@@ -43,15 +43,21 @@ test("ships the complete vocabulary and removes starter UI", async () => {
   assert.match(page, /begin\(false, id\)/);
   assert.match(page, /点击卡片立即开始/);
   assert.match(page, /word-planet-progress/);
+  const rowsSource = data.slice(data.indexOf("const rows:"), data.indexOf("export const words:"));
+  const vocabularyWords = [...rowsSource.matchAll(/\["([^"]+)",\s*"[^"]+"\]/g)].map((match) => match[1]);
+  const detailKeys = new Set([...details.matchAll(/^\s*"([^"]+)": d\(/gm)].map((match) => match[1]));
+  assert.equal(vocabularyWords.length, 93);
+  assert.deepEqual(vocabularyWords.filter((word) => !detailKeys.has(word)), []);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)));
 });
 
 test("ships a complete Xiaoxiao edge-tts audio pack", async () => {
   const audioRoot = new URL("../public/audio/xiaoxiao/", import.meta.url);
-  const [files, manifestText] = await Promise.all([
+  const [files, manifestText, data] = await Promise.all([
     readdir(audioRoot),
     readFile(new URL("manifest.json", audioRoot), "utf8"),
+    readFile(new URL("../app/data.ts", import.meta.url), "utf8"),
   ]);
   const mp3Files = files.filter((file) => /^w\d{3}\.mp3$/.test(file));
   const manifest = JSON.parse(manifestText);
@@ -59,6 +65,9 @@ test("ships a complete Xiaoxiao edge-tts audio pack", async () => {
   assert.equal(manifest.voice, "zh-CN-XiaoxiaoNeural");
   assert.equal(manifest.rate, "-12%");
   assert.equal(Object.keys(manifest.audio).length, 93);
+  const rowsSource = data.slice(data.indexOf("const rows:"), data.indexOf("export const words:"));
+  const vocabularyWords = [...rowsSource.matchAll(/\["([^"]+)",\s*"[^"]+"\]/g)].map((match) => match[1]);
+  assert.deepEqual(Object.keys(manifest.audio), vocabularyWords);
   const firstAudio = await stat(new URL("w001.mp3", audioRoot));
   assert.ok(firstAudio.size > 500);
 });
